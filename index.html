@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MC 联机房间</title>
+<style>
+  :root{--bg:#f5f6f8;--card:#fff;--line:#e6e8ec;--ink:#16181d;--muted:#6b7280;
+    --green:#2f7d5e;--green-soft:#e9f5ef;--blue-soft:#eaf0ff;--blue:#2f57b8;
+    --amber-soft:#fdf3e3;--amber:#a9701d;--pink-soft:#fdeef0;--pink:#b13a4a;}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.55;
+    font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+  .wrap{max-width:920px;margin:0 auto;padding:18px 16px 56px}
+  header{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+  header h1{margin:0;font-size:22px;letter-spacing:-.02em;flex:1}
+  .btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;
+    padding:10px 15px;font-size:14px;font-family:inherit;cursor:pointer;white-space:nowrap}
+  .btn.primary{background:var(--green);border-color:var(--green);color:#fff;font-weight:600}
+  .btn.ghost{background:none;border-color:transparent;color:var(--muted)}
+  .btn.block{width:100%;padding:13px;font-size:15px}
+  .sub{color:var(--muted);font-size:13.5px;margin:-8px 0 16px}
+  .bar{display:flex;gap:10px;margin:0 0 16px;flex-wrap:wrap}
+  .search{position:relative;flex:1;min-width:170px}
+  .search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);
+    width:16px;height:16px;stroke:#9aa1ac;fill:none;stroke-width:2}
+  .search input{width:100%;padding:11px 12px 11px 36px;border:1px solid var(--line);
+    border-radius:11px;font-size:15px;font-family:inherit;outline:none}
+  .seg{display:flex;background:#e9ebef;border-radius:11px;padding:3px}
+  .seg button{border:0;background:none;padding:8px 15px;border-radius:8px;
+    font-size:14px;font-family:inherit;color:#6b7280;cursor:pointer}
+  .seg button.on{color:var(--ink);font-weight:600;background:#fff}
+  .grid{display:grid;gap:12px;grid-template-columns:1fr}
+  @media(min-width:700px){.grid{grid-template-columns:1fr 1fr}}
+  .room{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:15px}
+  .room-top{display:flex;align-items:flex-start;gap:8px;margin-bottom:5px}
+  .room-top h2{margin:0;font-size:16.5px;font-weight:650;flex:1;word-break:break-word}
+  .badge{flex:none;font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:99px}
+  .badge.java{background:var(--blue-soft);color:var(--blue)}
+  .badge.bedrock{background:var(--green-soft);color:var(--green)}
+  .desc{margin:0 0 9px;font-size:13.5px;color:#4b5563}
+  .host{font-size:12.5px;color:var(--muted);margin-bottom:9px}
+  .host b{color:#414855;font-family:ui-monospace,Menlo,monospace}
+  .tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:11px}
+  .tag{font-size:12px;padding:2px 9px;border-radius:6px;background:#f1f3f6;color:#5a6270}
+  .tag.off{background:var(--pink-soft);color:var(--pink);font-weight:600}
+  .net{display:flex;align-items:center;gap:8px;background:#fafbfc;border:1px solid var(--line);
+    border-radius:10px;padding:9px 10px}
+  .net .k{font-size:11.5px;color:var(--muted);flex:none}
+  .net .v{font-family:ui-monospace,Menlo,monospace;font-size:13.5px;font-weight:600;flex:1;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .copy{flex:none;border:1px solid var(--line);background:#fff;border-radius:7px;
+    padding:5px 9px;font-size:12px;font-family:inherit;color:#414855;cursor:pointer}
+  .copy.done{background:var(--green-soft);color:var(--green);border-color:#bfe3d0}
+  .foot{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12.5px;
+    color:var(--muted);flex-wrap:wrap}
+  .pw{padding:3px 9px;border-radius:99px;background:var(--amber-soft);color:var(--amber)}
+  .pw.open{background:var(--green-soft);color:var(--green)}
+  .foot a{margin-left:auto;color:var(--green);font-weight:600;text-decoration:none;font-size:12.5px}
+  details{margin-top:10px;border-top:1px solid #f0f2f5;padding-top:8px}
+  summary{cursor:pointer;font-size:12.5px;color:var(--muted);list-style:none}
+  details p{margin:8px 0 0;font-size:12.5px;color:#5a6270;line-height:1.75}
+  details code{font-family:ui-monospace,Menlo,monospace;background:#f1f3f6;
+    padding:1px 4px;border-radius:4px;font-size:12px}
+  .empty{text-align:center;padding:64px 16px;color:var(--muted)}
+  .empty svg{width:46px;height:46px;stroke:#c8ced8;fill:none;stroke-width:1.6;margin-bottom:12px}
+  .empty p{margin:0 0 4px;font-size:15px;font-weight:600;color:#414855}
+  .empty span{font-size:13px;color:#9aa1ac;display:block;margin-bottom:16px}
+  #createView{display:none}
+  .form-head{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+  .form-head h2{margin:0;font-size:19px;flex:1}
+  .fieldset{background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:4px 15px 16px;margin:14px 0}
+  .fieldset h3{font-size:12.5px;font-weight:600;color:var(--muted);letter-spacing:.04em;
+    text-transform:uppercase;margin:16px 0 2px}
+  label{display:block;margin:14px 0 5px;font-size:13px;color:#414855;font-weight:500}
+  .req{color:var(--pink)}
+  .ipt{width:100%;padding:10px 11px;border:1px solid var(--line);border-radius:9px;
+    font-size:15px;font-family:inherit;background:#fff;outline:none;color:var(--ink)}
+  .hint{font-size:12px;color:var(--muted);margin-top:5px;line-height:1.6}
+  .warn{display:flex;gap:8px;margin-top:11px;padding:10px 11px;border-radius:9px;
+    background:var(--amber-soft);color:#7c5316;font-size:12.5px;line-height:1.65}
+  .warn b{color:#5f3d0c}
+  .switch-row{display:flex;align-items:center;gap:10px;padding:11px 0}
+  .switch-row .txt{flex:1;font-size:13px;margin:0}
+  .switch-row .txt b{display:block;font-size:13.5px;margin-bottom:2px}
+  .switch-row .txt span{color:var(--muted);font-size:12px}
+  .sw{width:44px;height:26px;border-radius:99px;background:#d7dbe1;border:0;padding:0;
+    position:relative;cursor:pointer;flex:none;transition:background .22s}
+  .sw:after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;
+    border-radius:50%;background:#fff;transition:transform .22s}
+  .sw.on{background:var(--green)}
+  .sw.on:after{transform:translateX(18px)}
+  .err{color:var(--pink);font-size:12.5px;margin-top:8px;display:none}
+  .err.show{display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <section id="listView">
+    <header>
+      <h1>MC 联机房间</h1>
+      <button class="btn primary" id="toCreate">＋ 创建房间</button>
+    </header>
+    <p class="sub">当前 <b id="cnt">0</b> 个房间在架 · 通过 Radmin VPN 加入，密码请向房主索取</p>
+    <div class="bar">
+      <div class="search">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="q" placeholder="搜索房间名、版本、整合包">
+      </div>
+      <div class="seg" id="seg">
+        <button class="on" data-pf="">全部</button>
+        <button data-pf="java">Java</button>
+        <button data-pf="bedrock">基岩</button>
+      </div>
+    </div>
+    <div id="list"><div class="empty">加载中…</div></div>
+  </section>
+
+  <section id="createView">
+    <div class="form-head">
+      <h2>创建房间</h2>
+      <button class="btn ghost" id="toList">取消</button>
+    </div>
+    <p class="sub">先在 Radmin VPN 里建好网络，再来填这张表。</p>
+
+    <form id="form">
+      <div class="fieldset">
+        <h3>房间信息</h3>
+        <label>房间名 <span class="req">*</span></label>
+        <input class="ipt" name="title" required placeholder="例如：小满的长期生存服">
+        <label>你的游戏 ID <span class="req">*</span></label>
+        <input class="ipt" name="host_name" required placeholder="游戏里显示的玩家名">
+        <div class="hint">必须和游戏里完全一致，离线模式下同名会互相顶号。</div>
+        <label>简介</label>
+        <textarea class="ipt" name="note" rows="3" placeholder="玩法、开服时间、注意事项"></textarea>
+      </div>
+
+      <div class="fieldset">
+        <h3>Radmin 网络</h3>
+        <label>网络名称 <span class="req">*</span></label>
+        <input class="ipt" name="network" required placeholder="Radmin 里创建的网络名">
+        <label>网络密码</label>
+        <input class="ipt" name="password" id="pwd" placeholder="留空则必须填写下方获取方式">
+        <label>密码从哪里获取</label>
+        <input class="ipt" name="password_hint" id="hint" placeholder="如：QQ 群 123456789 群公告">
+        <div class="err" id="pwdErr">密码和获取方式不能同时为空</div>
+        <div class="warn"><div>Radmin 同一网络内的设备彼此可见，建议只把密码给群内成员。</div></div>
+      </div>
+
+      <div class="fieldset">
+        <h3>客户端环境</h3>
+        <label>平台</label>
+        <select class="ipt" name="platform">
+          <option value="java">Java 版（电脑）</option>
+          <option value="bedrock">基岩版（手机 / 主机）</option>
+        </select>
+        <label>游戏版本</label>
+        <input class="ipt" name="mc_version" placeholder="如 1.20.1">
+        <label>加载器</label>
+        <select class="ipt" name="loader">
+          <option value="原版">原版（无 mod）</option>
+          <option value="Forge">Forge</option>
+          <option value="Fabric">Fabric</option>
+          <option value="NeoForge">NeoForge</option>
+        </select>
+        <label>需要的 Java 版本</label>
+        <input class="ipt" name="java_version" placeholder="Java 17">
+        <div class="switch-row">
+          <label class="txt"><b>接受离线登录玩家</b><span>没有正版账号的人也能进来</span></label>
+          <button type="button" class="sw" id="sw"></button>
+        </div>
+        <input type="hidden" name="offline_ok" id="offlineInput" value="false">
+        <div class="warn" id="offlineWarn"><div>
+          <b>离线玩家注意：</b>正版客户端“对局域网开放”默认做正版验证，离线账号会被拒绝。
+          房主需要装 <b>Custom LAN</b>（Fabric）或 <b>Lan Server Properties</b>（Forge）
+          这类“自定义局域网联机”mod，关掉 online-mode。
+        </div></div>
+      </div>
+
+      <div class="fieldset">
+        <h3>整合包</h3>
+        <label>整合包下载链接</label>
+        <input class="ipt" name="pack_url" placeholder="网盘分享链接 https://...">
+        <label>整合包文件名 / 大小</label>
+        <input class="ipt" name="pack_name" placeholder="1.20.1-Forge-v3.zip">
+        <input class="ipt" name="pack_size" placeholder="380 MB" style="margin-top:8px">
+        <div class="warn"><div>Java 版会核对 mod 列表，<b>整合包必须完全一致</b>；资源包和光影可以不一致。</div></div>
+      </div>
+
+      <div class="fieldset">
+        <h3>有效期</h3>
+        <label>多少小时后自动下架</label>
+        <input class="ipt" name="hours" type="number" value="6" min="1" max="72">
+        <div class="hint">到点后自动从首页消失，不用手动删。</div>
+      </div>
+
+      <div class="actions"><button type="submit" class="btn primary block">发布房间</button></div>
+    </form>
+  </section>
+</div>
+
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+
+/* ===== 把下面这串换成你的 Publishable key ===== */
+const supabase = createClient(
+  'https://ajxjxjkfxbxzenqgqxbu.supabase.co',
+  'sb_publishable_iAlZt3T2H3zCPs-d36IQuA_u7pL3K-U'
+)
+
+const $ = s => document.querySelector(s)
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c =>
+  ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+const safeUrl = u => /^https?:\/\//i.test(String(u || '')) ? u : ''
+
+let ROOMS = [], pf = '', q = ''
+
+function showList(){ $('#createView').style.display='none'; $('#listView').style.display='block'; window.scrollTo(0,0) }
+function showCreate(){ $('#listView').style.display='none'; $('#createView').style.display='block'; window.scrollTo(0,0) }
+$('#toCreate').onclick = showCreate
+$('#toList').onclick = showList
+
+async function loadRooms(){
+  $('#list').innerHTML = '<div class="empty">加载中…</div>'
+  const { data, error } = await supabase.from('rooms').select('*')
+    .gt('expires_at', new Date().toISOString())
+    .order('created_at', { ascending: false }).limit(100)
+
+  if (error){
+    console.error(error)
+    $('#list').innerHTML = `<div class="empty"><p>加载失败</p><span>${esc(error.message)}</span></div>`
+    return
+  }
+  ROOMS = data || []
+  render()
+}
+
+function render(){
+  const kw = q.trim().toLowerCase()
+  const list = ROOMS.filter(r => {
+    if (pf && r.platform !== pf) return false
+    if (!kw) return true
+    return [r.title, r.note, r.mc_version, r.loader, r.pack_name, r.network, r.host_name]
+      .filter(Boolean).join(' ').toLowerCase().includes(kw)
+  })
+  $('#cnt').textContent = ROOMS.length
+
+  if (!ROOMS.length){
+    $('#list').innerHTML = `<div class="empty">
+      <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg>
+      <p>暂时没有房间</p><span>成为第一个开房的人吧</span>
+      <button class="btn primary" id="emptyCreate">＋ 创建房间</button></div>`
+    $('#emptyCreate').onclick = showCreate
+    return
+  }
+
+  if (!list.length){
+    $('#list').innerHTML = `<div class="empty"><p>没有匹配的房间</p><span>换个关键词，或切到“全部”</span></div>`
+    return
+  }
+
+  $('#list').innerHTML = `<div class="grid">${list.map(r => `
+    <article class="room">
+      <div class="room-top">
+        <h2>${esc(r.title)}</h2>
+        <span class="badge ${r.platform==='java'?'java':'bedrock'}">${r.platform==='java'?'Java':'基岩'}</span>
+      </div>
+      ${r.note ? `<p class="desc">${esc(r.note)}</p>` : ''}
+      <div class="host">房主玩家名 <b>${esc(r.host_name)}</b></div>
+      <div class="tags">
+        ${r.mc_version ? `<span class="tag">${esc(r.mc_version)}</span>` : ''}
+        ${r.loader ? `<span class="tag">${esc(r.loader)}</span>` : ''}
+        ${r.java_version ? `<span class="tag">${esc(r.java_version)}</span>` : ''}
+        ${r.pack_name ? `<span class="tag">整合包</span>` : ''}
+        ${r.offline_ok ? `<span class="tag off">接受离线玩家</span>` : ''}
+      </div>
+      <div class="net">
+        <span class="k">网络名</span><span class="v">${esc(r.network)}</span>
+        <button class="copy" data-net="${esc(r.network)}">复制</button>
+      </div>
+      <div class="foot">
+        ${r.password
+          ? `<span class="pw open">密码 ${esc(r.password)}</span>`
+          : `<span class="pw">密码获取：${esc(r.password_hint || '联系房主')}</span>`}
+        ${safeUrl(r.pack_url)
+          ? `<a href="${esc(safeUrl(r.pack_url))}" target="_blank" rel="noopener noreferrer">下载整合包 →</a>`
+          : ''}
+      </div>
+      <details>
+        <summary>怎么加入</summary>
+        <p>1. 装 Radmin VPN，点“加入网络”<br>
+           2. 网络名称填 <code>${esc(r.network)}</code><br>
+           3. 进游戏 → 多人游戏 → 添加服务器，IP 填 Radmin 里的虚拟地址（<code>26.x.x.x</code>），端口 <code>${r.platform==='bedrock'?'19132':'25565'}</code><br>
+           ${r.offline_ok ? '4. 支持离线账号进入' : '4. ⚠ 只接受正版账号'}</p>
+      </details>
+    </article>`).join('')}</div>`
+}
+
+document.addEventListener('click', async e => {
+  const btn = e.target.closest('.copy')
+  if (!btn) return
+  const text = btn.dataset.net
+  try { await navigator.clipboard.writeText(text) }
+  catch {
+    const ta = document.createElement('textarea')
+    ta.value = text; document.body.appendChild(ta); ta.select()
+    document.execCommand('copy'); ta.remove()
+  }
+  btn.classList.add('done'); btn.textContent = '已复制'
+  setTimeout(() => { btn.classList.remove('done'); btn.textContent = '复制' }, 1600)
+})
+
+$('#q').addEventListener('input', e => { q = e.target.value; render() })
+$('#seg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return
+  $('#seg').querySelectorAll('button').forEach(x => x.classList.remove('on'))
+  b.classList.add('on'); pf = b.dataset.pf; render()
+})
+
+const pwd = $('#pwd'), hint = $('#hint'), pwdErr = $('#pwdErr')
+pwd.addEventListener('input', () => {
+  hint.required = pwd.value.trim() === ''
+  pwdErr.classList.remove('show')
+})
+
+const sw = $('#sw'), offlineInput = $('#offlineInput')
+sw.onclick = () => {
+  const on = !sw.classList.contains('on')
+  sw.classList.toggle('on', on)
+  offlineInput.value = String(on)
+}
+
+$('#form').onsubmit = async e => {
+  e.preventDefault()
+  const f = new FormData(e.target)
+  const password = (f.get('password') || '').trim()
+  const password_hint = (f.get('password_hint') || '').trim()
+  if (!password && !password_hint){
+    pwdErr.classList.add('show'); $('#pwd').focus(); return
+  }
+  const hours = Math.max(1, Math.min(72, Number(f.get('hours')) || 6))
+
+  const { error } = await supabase.from('rooms').insert([{
+    title: f.get('title').trim(),
+    host_name: f.get('host_name').trim(),
+    network: f.get('network').trim(),
+    password: password || null,
+    password_hint: password_hint || null,
+    platform: f.get('platform'),
+    mc_version: f.get('mc_version'),
+    loader: f.get('loader'),
+    java_version: f.get('java_version'),
+    offline_ok: f.get('offline_ok') === 'true',
+    pack_url: f.get('pack_url'),
+    pack_name: f.get('pack_name'),
+    pack_size: f.get('pack_size'),
+    note: f.get('note'),
+    expires_at: new Date(Date.now() + hours * 3600 * 1000).toISOString()
+  }])
+
+  if (error) return alert('发布失败：' + error.message)
+  e.target.reset()
+  sw.classList.remove('on'); offlineInput.value = 'false'
+  showList()
+  await loadRooms()
+}
+
+loadRooms()
+</script>
+</body>
+</html>
